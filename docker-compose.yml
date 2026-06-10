@@ -1,0 +1,48 @@
+version: "3.8"
+
+services:
+  oracle-xe:
+    image: gvenzl/oracle-xe:21-slim
+    container_name: telco_oracle_xe
+    ports:
+      - "1521:1521"   # Oracle listener portu
+      - "5500:5500"   # Oracle Enterprise Manager Express (opsiyonel)
+    environment:
+      ORACLE_PASSWORD: TelcoAdmin123   # SYS ve SYSTEM şifresi
+      APP_USER: telco_user             # Uygulama kullanıcısı (otomatik oluşturulur)
+      APP_USER_PASSWORD: Telco2025!    # Uygulama kullanıcısı şifresi
+    volumes:
+      - oracle_data:/opt/oracle/oradata          # Kalıcı veri dizini
+      - ./init-scripts:/container-entrypoint-initdb.d  # Otomatik çalışan init scriptleri
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s  # Oracle başlaması biraz sürer
+
+volumes:
+  oracle_data:
+    driver: local
+
+# ----------------------------------------------------------------
+# KULLANIM
+# ----------------------------------------------------------------
+# 1. İlk kez başlatmak için:
+#      docker compose up -d
+#    Oracle XE ilk açılışta ~2-3 dakika sürer; logları takip edin:
+#      docker compose logs -f
+#
+# 2. Sağlık durumu HEALTHY olunca DBeaver ile bağlanın:
+#      Host     : localhost
+#      Port     : 1521
+#      Database : XE        (Service Name)
+#      Username : telco_user
+#      Password : Telco2025!
+#
+# 3. Durdurmak için:
+#      docker compose down
+#
+# 4. Tüm verileri silip sıfırdan başlatmak için:
+#      docker compose down -v
+# ----------------------------------------------------------------
